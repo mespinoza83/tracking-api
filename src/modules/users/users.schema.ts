@@ -1,0 +1,37 @@
+import { z } from "zod";
+
+export const createUserSchema = z.object({
+    name: z.string().min(3),
+    email: z.string().email(),
+    password: z.string().min(8),
+    roleIds: z.array(z.number())
+});
+
+export const updateUserSchema = z.object({
+    name: z.string().min(3).optional(),
+    email: z.string().email().optional(),
+    password: z.string().min(8).optional(),
+    roleIds: z.array(z.number()).optional(),
+    isActive: z.boolean().optional()
+});
+
+export const paginationSchema = z.object({
+    page: z.coerce.number().default(1),
+    limit: z.coerce.number().default(10),
+    search: z.string().optional()
+});
+
+export const userResponseSchema = z.object({
+    id: z.number(),
+    name: z.string(),
+    email: z.string().email(),
+    isActive: z.boolean(),
+    roles: z.array(z.object({
+        id: z.number(),
+        name: z.string()
+    }))
+});
+
+export type CreateUserDTO = z.infer<typeof createUserSchema>;
+export type UpdateUserDTO = z.infer<typeof updateUserSchema>;
+export type UserResponseDTO = z.infer<typeof userResponseSchema>;

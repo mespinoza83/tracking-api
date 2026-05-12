@@ -1,0 +1,92 @@
+import { prisma } from "../../config/prisma";
+
+export class UsersRepository {
+    async findUserByEmail(email: string) {
+        return await prisma.user.findUnique({
+            where: {
+                email
+            }
+        })
+    }
+
+    async create(data: any) {
+        return prisma.user.create({
+            data: {
+                name: data.name,
+                email: data.email,
+                password: data.password,
+                roles: {
+                    create: data.roleIds.map((roleId: number) => ({
+                        role: { connect: { id: roleId } }
+                    }))
+                }
+            }
+        })
+    }
+
+    async findAll(params: {skip?: number, take?: number, search?: string}) {
+        const where = {
+            isActive: true,
+            ...(params.search && {
+                OR: [
+                    { name: { contains: params.search, mode: "insensitive" } },
+                    { email: { contains: params.search, mode: "insensitive" } }
+                ]
+            })
+        };
+
+        const [users, total] = await Promise.all([
+            prisma.user.findMany({
+                where,
+                skip: params.skip,
+                take: params.take,
+                select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                    isActive: true,
+                    createdAt: true,
+                    roles: {
+                        select: {
+                            role: {
+                                select: {
+                                    id: true,
+                                    name: true
+                                }
+                            }
+                        }
+                    }
+                },
+                orderBy: {
+                    createdAt: "desc"
+                }
+            }),
+            prisma.user.count({ where })
+        ]);
+
+        return { users, total }
+    }
+
+    async findById(id: number) {
+        return prisma.user.findFirst({
+            where: { id, isActive: true },
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                isActive: true,
+                createdAt: true,
+                roles: {
+                    select: {
+                        role: {
+                            select: {
+                                id: true,
+                                name: true
+                            }
+                        }
+                    }
+                }
+            }
+        })
+    }
+}
