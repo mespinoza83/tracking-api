@@ -4,6 +4,7 @@ import { generateAccessToken, generateRefreshToken } from "../../shared/utils/jw
 import jwt from "jsonwebtoken";
 import { env } from "../../config/env";
 import { UnauthorizedError } from "../../shared/errors/UnauthorizedError";
+import { redis } from "../../config/redis";
 
 const repository = new AuthRepository();
 
@@ -75,5 +76,27 @@ export class AuthService {
 
         const accessToken = generateAccessToken({ userId: payload.userId });
         return { accessToken };
+    }
+
+    async logout (token: string) {
+        /*
+         * Decode JWT 
+         */
+        const decoded: any = jwt.decode(token);
+
+        /*
+         * expiration unix 
+         */
+        const expiresIn = decoded.exp - Math.floor(Date.now() / 1000);
+
+        /*
+         * blacklist token 
+         */
+        await redis.set(
+            `blacklist:${token}`,
+            "true",
+            "EX",
+            expiresIn
+        );
     }
 }

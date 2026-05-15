@@ -17,4 +17,15 @@ export class AuthController {
         const result = await service.refresh(body.refreshToken);
         return res.json(result);
     }
+
+    logout = async (req: Request, res: Response) => {
+        const token = req.headers.authorization ?.split(" ")[1];
+
+        if(!token) {
+            return res.status(400).json({ message: "Token is required" });
+        }
+
+        await service.logout(token);
+        return res.json({success: true});
+    }
 }

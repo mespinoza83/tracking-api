@@ -5,7 +5,7 @@ export const createUserSchema = z.object({
     email: z.string().email(),
     password: z.string().min(8),
     roleIds: z.array(z.number())
-});
+}).strict();
 
 export const updateUserSchema = z.object({
     name: z.string().min(3).optional(),
@@ -13,7 +13,7 @@ export const updateUserSchema = z.object({
     password: z.string().min(8).optional(),
     roleIds: z.array(z.number()).optional(),
     isActive: z.boolean().optional()
-});
+}).strict();
 
 export const paginationSchema = z.object({
     page: z.coerce.number().default(1),

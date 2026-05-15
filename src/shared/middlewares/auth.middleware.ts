@@ -2,9 +2,9 @@ import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { env } from "../../config/env";
 import { AuthRepository } from "../../modules/auth/auth.repository";
+import { redis } from "../../config/redis";
 
 const repository = new AuthRepository();
-
 
 export async function authMiddleware(req: Request, res: Response, next: NextFunction) {
     try {
@@ -14,6 +14,11 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
         }
 
         const [, token] = authHeader.split(" ");
+
+        const blacklisted = await redis.get(`blacklist:${token}`);
+        if (blacklisted) {
+            return res.status(401).json({ message: "Token has been revoked" });
+        }
 
         const decoded: any = jwt.verify(token, env.JWT_SECRET) as any;
         const user = await repository.findUserPermissions(decoded.userId);

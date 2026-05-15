@@ -1,4 +1,5 @@
 import { prisma } from "../../config/prisma";
+import { Prisma } from "@prisma/client";
 
 export class UsersRepository {
     async findUserByEmail(email: string) {
@@ -25,8 +26,8 @@ export class UsersRepository {
     }
 
     async findAll(params: {skip?: number, take?: number, search?: string}) {
-        const where = {
-            isActive: true,
+        const where: Prisma.UserWhereInput = {
+            //isActive: true,
             ...(params.search && {
                 OR: [
                     { name: { contains: params.search, mode: "insensitive" } },
@@ -69,7 +70,10 @@ export class UsersRepository {
 
     async findById(id: number) {
         return prisma.user.findFirst({
-            where: { id, isActive: true },
+            where: { 
+                id
+                //isActive: true 
+            },
             select: {
                 id: true,
                 name: true,
@@ -88,5 +92,25 @@ export class UsersRepository {
                 }
             }
         })
+    }
+
+    /*
+     * update
+     */
+    async update(id: number, data: any) {
+        return prisma.user.update({
+            where: { id },
+            data
+        })
+    }
+
+    /*
+     * delete 
+     */
+    async softDelete(id: number) {
+        return prisma.user.update({
+            where: { id },
+            data: { isActive: false, deletedAt: new Date() }
+        });
     }
 }

@@ -1,0 +1,76 @@
+services:
+
+  api:
+
+    build: .
+
+    container_name:
+      tracking-api
+
+    ports:
+      - "3000:3000"
+
+    volumes:
+      - .:/app
+      - /app/node_modules
+
+    environment:
+
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/tracking_api
+
+      JWT_SECRET: dTOuqsIYNLSPURGv3dGGiEE8FppBh4wPz0ON525zlBP
+
+      JWT_REFRESH_SECRET: rcBEfPjEWfy9HprY8GnX9yhefRtptN7cpWqln5XrkM3
+
+      ACCESS_TOKEN_EXPIRES_IN: 15m
+
+      REFRESH_TOKEN_EXPIRES_IN: 7d
+
+    depends_on:
+      - db
+
+    command:
+      sh -c "
+      npx prisma generate &&
+      npx prisma migrate deploy &&
+      npm run dev
+      "
+
+  db:
+
+    image: postgres:16-alpine
+
+    container_name:
+      tracking-db
+
+    restart: always
+
+    ports:
+      - '5433:5432'
+
+    environment:
+
+      POSTGRES_USER: postgres
+
+      POSTGRES_PASSWORD: postgres
+
+      POSTGRES_DB: tracking_api
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+
+    image: redis:7-alpine
+
+    container_name:
+      tracking-redis
+
+    ports:
+      - "6379:6379"
+
+    restart: always
+
+volumes:
+
+  postgres_data:
