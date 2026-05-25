@@ -25,7 +25,7 @@ export class AuthController {
             return res.status(400).json({ message: "Token is required" });
         }
 
-        await service.logout(token);
+        await service.logout(token, req.user!.userId);
         return res.json({success: true});
     }
 }

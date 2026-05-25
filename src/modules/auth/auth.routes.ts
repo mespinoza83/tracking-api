@@ -1,6 +1,5 @@
 import { Router } from "express";
 import { AuthController } from "./auth.controller";
-import { ro } from "zod/locales";
 import { authMiddleware } from "../../shared/middlewares/auth.middleware";
 import { authRateLimit } from "../../shared/middlewares/rateLimit.middleware";
 

@@ -4,12 +4,17 @@ WORKDIR /app
 
 COPY package*.json ./
 
-RUN npm install
+RUN npm ci
 
-COPY . .
+COPY prisma ./prisma
+COPY prisma.config.ts ./
+COPY tsconfig.json ./
+COPY src ./src
 
-#RUN npx prisma generate
+RUN npx prisma generate && npm run build
+
+ENV NODE_ENV=production
 
 EXPOSE 3000
 
-CMD ["npm", "run", "dev"]
+CMD ["npm", "run", "railway:start"]

@@ -1,5 +1,8 @@
 import { prisma } from "../../config/prisma";
 import { Prisma } from "@prisma/client";
+import { CreateUserDTO } from "./users.schema";
+
+type CreateUserData = Omit<CreateUserDTO, "password"> & { password: string };
 
 export class UsersRepository {
     async findUserByEmail(email: string) {
@@ -10,7 +13,7 @@ export class UsersRepository {
         })
     }
 
-    async create(data: any) {
+    async create(data: CreateUserData) {
         return prisma.user.create({
             data: {
                 name: data.name,
@@ -27,7 +30,6 @@ export class UsersRepository {
 
     async findAll(params: {skip?: number, take?: number, search?: string}) {
         const where: Prisma.UserWhereInput = {
-            //isActive: true,
             ...(params.search && {
                 OR: [
                     { name: { contains: params.search, mode: "insensitive" } },
@@ -72,7 +74,6 @@ export class UsersRepository {
         return prisma.user.findFirst({
             where: { 
                 id
-                //isActive: true 
             },
             select: {
                 id: true,
@@ -108,9 +109,17 @@ export class UsersRepository {
      * delete 
      */
     async softDelete(id: number) {
-        return prisma.user.update({
-            where: { id },
-            data: { isActive: false, deletedAt: new Date() }
+        return prisma.$transaction(async tx => {
+            const user = await tx.user.update({
+                where: { id },
+                data: { isActive: false, deletedAt: new Date() }
+            });
+
+            await tx.refreshToken.deleteMany({
+                where: { userId: id }
+            });
+
+            return user;
         });
     }
 }

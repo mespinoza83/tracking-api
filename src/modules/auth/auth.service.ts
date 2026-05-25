@@ -67,27 +67,40 @@ export class AuthService {
             throw new UnauthorizedError("Invalid refresh token");
         }
 
+        if (!storedToken.user.isActive || storedToken.user.deletedAt) {
+            throw new UnauthorizedError("Invalid refresh token");
+        }
+
         // Check if token is expired
         if (storedToken.expiresAt < new Date()) {
             throw new UnauthorizedError("Refresh token expired");
         }
 
         const payload = jwt.verify(refreshToken, env.JWT_REFRESH_SECRET) as any;
+        if (storedToken.userId !== payload.userId) {
+            throw new UnauthorizedError("Invalid refresh token");
+        }
 
         const accessToken = generateAccessToken({ userId: payload.userId });
         return { accessToken };
     }
 
-    async logout (token: string) {
+    async logout (token: string, userId: number) {
         /*
          * Decode JWT 
          */
         const decoded: any = jwt.decode(token);
+        if (!decoded?.exp) {
+            throw new UnauthorizedError("Invalid token");
+        }
 
         /*
          * expiration unix 
          */
         const expiresIn = decoded.exp - Math.floor(Date.now() / 1000);
+        if (expiresIn <= 0) {
+            return;
+        }
 
         /*
          * blacklist token 
@@ -98,5 +111,7 @@ export class AuthService {
             "EX",
             expiresIn
         );
+
+        await repository.deleteRefreshTokensByUserId(userId);
     }
 }

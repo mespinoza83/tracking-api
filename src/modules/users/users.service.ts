@@ -2,16 +2,17 @@ import bcrypt from "bcrypt";
 import { UsersRepository } from "./users.repository";
 import { NotFoundError } from "../../shared/errors/NotFoundError";
 import { prisma } from "../../config/prisma";
+import { CreateUserDTO, UpdateUserDTO } from "./users.schema";
 
 const repository = new UsersRepository();
 
 export class UsersService {
-    async create(data: any){
+    async create(data: CreateUserDTO){
         const hashedPassword = await bcrypt.hash(data.password, 10);
         return repository.create({ ...data, password: hashedPassword });
     }
 
-    async findAll(query: any) {
+    async findAll(query: { page: number; limit: number; search?: string }) {
         const page = query.page || 1;
         const limit = query.limit || 10;
         const skip = (page - 1) * limit;
@@ -37,7 +38,7 @@ export class UsersService {
     /*
      * update
      */
-    async update(id: number, data: any) {
+    async update(id: number, data: UpdateUserDTO) {
         const existingUser = await repository.findById(id);
         if (!existingUser) throw new NotFoundError("User not found");
 
@@ -52,15 +53,25 @@ export class UsersService {
             /*
              * UPDATE DATA
              */
+            const updateData = {
+                name: data.name,
+                email: data.email,
+                password: data.password,
+                isActive: data.isActive,
+                ...(data.isActive === true && { deletedAt: null }),
+                ...(data.isActive === false && { deletedAt: new Date() })
+            };
+
             await tx.user.update({
                 where: { id },
-                data: {
-                    name: data.name,
-                    email: data.email,
-                    password: data.password,
-                    isActive: data.isActive
-                }
+                data: updateData
             });
+
+            if (data.isActive === false) {
+                await tx.refreshToken.deleteMany({
+                    where: { userId: id }
+                });
+            }
 
             /*
              * UPDATE ROLES
@@ -70,9 +81,11 @@ export class UsersService {
                     where: { userId: id }
                 });
 
-                await tx.userRole.createMany({
-                    data: data.roleIds.map((roleId: number) => ({ userId: id, roleId}))
-                });
+                if (data.roleIds.length > 0) {
+                    await tx.userRole.createMany({
+                        data: data.roleIds.map((roleId: number) => ({ userId: id, roleId}))
+                    });
+                }
             }
 
             return await tx.user.findUnique({
@@ -100,4 +113,3 @@ export class UsersService {
         return { success: true };
     }
 }
-

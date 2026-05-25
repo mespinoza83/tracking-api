@@ -2,8 +2,8 @@ import { prisma } from '../../config/prisma';
 
 export class AuthRepository {
     async findUserByEmail(email: string) {
-        return prisma.user.findUnique({
-            where: { email },
+        return prisma.user.findFirst({
+            where: { email, isActive: true, deletedAt: null },
             include: {
                 roles: {
                     include: {
@@ -31,8 +31,8 @@ export class AuthRepository {
     }
 
     async findUserPermissions(userId: number) {
-        return prisma.user.findUnique({
-            where: { id: userId },
+        return prisma.user.findFirst({
+            where: { id: userId, isActive: true, deletedAt: null },
             include: {
                 roles: {
                     include: {
@@ -61,5 +61,10 @@ export class AuthRepository {
             include: { user: true }
         });
     }
-}
 
+    async deleteRefreshTokensByUserId(userId: number) {
+        return prisma.refreshToken.deleteMany({
+            where: { userId }
+        });
+    }
+}

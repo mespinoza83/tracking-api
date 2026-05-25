@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { success, ZodError } from 'zod';
+import { ZodError } from 'zod';
 import { Prisma } from '@prisma/client';
 import { AppError } from '../errors/AppError';
 

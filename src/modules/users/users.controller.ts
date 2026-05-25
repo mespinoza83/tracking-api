@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { UsersService } from "./users.service";
-import { createUserSchema, paginationSchema, updateUserSchema } from "./users.schema";
+import { createUserSchema, idParamSchema, paginationSchema, updateUserSchema } from "./users.schema";
 
 const service = new UsersService();
 
@@ -33,7 +33,8 @@ export class UsersController {
      * @param res
      */
     findById = async (req: Request, res: Response) => {
-        const result = await service.findById(Number(req.params.id));
+        const params = idParamSchema.parse(req.params);
+        const result = await service.findById(params.id);
         return res.json(result);
     }
 
@@ -41,8 +42,9 @@ export class UsersController {
      * update 
      */
     update = async (req: Request, res: Response) => {
+        const params = idParamSchema.parse(req.params);
         const body = updateUserSchema.parse(req.body);
-        const result = await service.update(Number(req.params.id), body);
+        const result = await service.update(params.id, body);
 
         return res.json(result);
     }
@@ -51,7 +53,8 @@ export class UsersController {
      * delete
      */
     delete = async (req: Request, res: Response) => {
-        const result = await service.delete(Number(req.params.id));
+        const params = idParamSchema.parse(req.params);
+        const result = await service.delete(params.id);
         return res.json(result);
     }
 
