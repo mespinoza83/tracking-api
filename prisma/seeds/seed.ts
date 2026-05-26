@@ -53,6 +53,11 @@ async function main() {
       name: "SETTINGS",
       route: "/settings",
       icon: "Settings"
+    },
+    {
+      name: "CATALOGS",
+      route: "/catalogs",
+      icon: "ListChecks"
     }
   ];
 
@@ -172,6 +177,40 @@ async function main() {
     {
       code: "settings.update",
       description: "Update settings"
+    },
+
+    {
+      code: "catalogs.product-statuses.create",
+      description: "Create product statuses"
+    },
+    {
+      code: "catalogs.product-statuses.read",
+      description: "Read product statuses"
+    },
+    {
+      code: "catalogs.product-statuses.update",
+      description: "Update product statuses"
+    },
+    {
+      code: "catalogs.product-statuses.delete",
+      description: "Delete product statuses"
+    },
+
+    {
+      code: "catalogs.product-types.create",
+      description: "Create product types"
+    },
+    {
+      code: "catalogs.product-types.read",
+      description: "Read product types"
+    },
+    {
+      code: "catalogs.product-types.update",
+      description: "Update product types"
+    },
+    {
+      code: "catalogs.product-types.delete",
+      description: "Delete product types"
     }
   ];
 
@@ -293,6 +332,45 @@ async function main() {
   }
 
   console.log("✅ Permission-module relations seeded");
+
+  /*
+   * PRODUCT CATALOGS
+   */
+
+  const productStatuses = [
+    "En Transito",
+    "Casillero",
+    "Aduana",
+    "Listo para Retiro",
+    "Cancelado"
+  ];
+
+  for (const name of productStatuses) {
+    await prisma.productStatus.upsert({
+      where: { name },
+      update: { isActive: true, deletedAt: null },
+      create: { name }
+    });
+  }
+
+  console.log("✅ Product statuses seeded");
+
+  const productTypes = [
+    "Electronico",
+    "Cocina",
+    "Cosmeticos",
+    "Piezas de Autos"
+  ];
+
+  for (const name of productTypes) {
+    await prisma.productType.upsert({
+      where: { name },
+      update: { isActive: true, deletedAt: null },
+      create: { name }
+    });
+  }
+
+  console.log("✅ Product types seeded");
 
   /*
    * ADMIN USER
