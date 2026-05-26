@@ -15,7 +15,11 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
 
         const [, token] = authHeader.split(" ");
 
-        const blacklisted = await redis.get(`blacklist:${token}`);
+        const blacklisted = await redis.get(`blacklist:${token}`).catch(error => {
+            console.warn("Skipping token blacklist check:", error.message);
+            return null;
+        });
+
         if (blacklisted) {
             return res.status(401).json({ message: "Token has been revoked" });
         }

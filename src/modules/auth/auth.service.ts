@@ -110,7 +110,9 @@ export class AuthService {
             "true",
             "EX",
             expiresIn
-        );
+        ).catch(error => {
+            console.warn("Could not blacklist access token:", error.message);
+        });
 
         await repository.deleteRefreshTokensByUserId(userId);
     }
