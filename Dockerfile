@@ -11,7 +11,7 @@ COPY prisma.config.ts ./
 COPY tsconfig.json ./
 COPY src ./src
 
-RUN npx prisma generate && npm run build
+RUN DATABASE_URL=postgresql://postgres:postgres@localhost:5432/tracking_api npx prisma generate && npm run build
 
 ENV NODE_ENV=production
 

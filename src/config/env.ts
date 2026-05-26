@@ -13,7 +13,7 @@ function requiredEnv(name: string) {
 
 export const env = {
     PORT: process.env.PORT || 3000,
-    DATABASE_URL: process.env.DATABASE_URL || "postgresql://postgres:1234@localhost:5432/mydb",
+    DATABASE_URL: requiredEnv("DATABASE_URL"),
     JWT_SECRET: requiredEnv("JWT_SECRET"),
     JWT_REFRESH_SECRET: requiredEnv("JWT_REFRESH_SECRET")
 }
