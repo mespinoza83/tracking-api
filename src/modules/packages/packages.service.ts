@@ -1,0 +1,145 @@
+import { AppError } from "../../shared/errors/AppError";
+import { AuthUser } from "../../shared/types/auth-user.type";
+import { ForbiddenError } from "../../shared/errors/ForbiddenError";
+import { NotFoundError } from "../../shared/errors/NotFoundError";
+import { CreatePackageDTO, PackagesQueryDTO, UpdatePackageDTO } from "./packages.schema";
+import { PackagesRepository } from "./packages.repository";
+
+const repository = new PackagesRepository();
+
+export class PackagesService {
+    async create(data: CreatePackageDTO) {
+        await this.validateRelations(data.clientId, data.productStatusId, data.productTypeId);
+
+        return repository.create({
+            ...data,
+            code: this.normalizeCode(data.code)
+        });
+    }
+
+    async findAll(query: PackagesQueryDTO) {
+        const page = query.page || 1;
+        const limit = query.limit || 10;
+        const skip = (page - 1) * limit;
+        const result = await repository.findAll({
+            ...query,
+            skip,
+            take: limit
+        });
+
+        return {
+            data: result.packages,
+            meta: {
+                page,
+                limit,
+                total: result.total,
+                totalPages: Math.ceil(result.total / limit)
+            }
+        };
+    }
+
+    async findAllForUser(query: PackagesQueryDTO, authUser: AuthUser) {
+        if (authUser.roles.includes("CLIENT")) {
+            const clientId = await this.getAuthClientId(authUser);
+            return this.findAll({ ...query, clientId });
+        }
+
+        return this.findAll(query);
+    }
+
+    async findMine(query: PackagesQueryDTO, authUser: AuthUser) {
+        const clientId = await this.getAuthClientId(authUser);
+        return this.findAll({ ...query, clientId });
+    }
+
+    async findById(id: number) {
+        const packageItem = await repository.findById(id);
+        if (!packageItem) throw new NotFoundError("Package not found");
+
+        return packageItem;
+    }
+
+    async findByIdForUser(id: number, authUser: AuthUser) {
+        const packageItem = await this.findById(id);
+
+        if (authUser.roles.includes("CLIENT")) {
+            const clientId = await this.getAuthClientId(authUser);
+            if (packageItem.clientId !== clientId) {
+                throw new ForbiddenError("You cannot access this package");
+            }
+        }
+
+        return packageItem;
+    }
+
+    async findMineById(id: number, authUser: AuthUser) {
+        const clientId = await this.getAuthClientId(authUser);
+        const packageItem = await this.findById(id);
+
+        if (packageItem.clientId !== clientId) {
+            throw new ForbiddenError("You cannot access this package");
+        }
+
+        return packageItem;
+    }
+
+    async update(id: number, data: UpdatePackageDTO) {
+        const packageItem = await repository.findById(id);
+        if (!packageItem) throw new NotFoundError("Package not found");
+
+        await this.validateRelations(data.clientId, data.productStatusId, data.productTypeId);
+
+        return repository.update(id, {
+            ...data,
+            ...(data.code && { code: this.normalizeCode(data.code) }),
+            ...(data.isActive === true && { deletedAt: null }),
+            ...(data.isActive === false && { deletedAt: new Date() })
+        });
+    }
+
+    async delete(id: number) {
+        const packageItem = await repository.findById(id);
+        if (!packageItem) throw new NotFoundError("Package not found");
+
+        await repository.update(id, {
+            isActive: false,
+            deletedAt: new Date()
+        });
+
+        return { success: true };
+    }
+
+    private normalizeCode(code?: string) {
+        return code?.trim().toUpperCase() || `PKG-${Date.now().toString(36).toUpperCase()}`;
+    }
+
+    private async getAuthClientId(authUser: AuthUser) {
+        if (!authUser.roles.includes("CLIENT")) {
+            throw new ForbiddenError("Only clients can access this resource");
+        }
+
+        const client = await repository.findClientByUserId(authUser.userId);
+        if (!client) {
+            throw new ForbiddenError("Authenticated user is not linked to an active client");
+        }
+
+        return client.id;
+    }
+
+    private async validateRelations(clientId?: number, productStatusId?: number, productTypeId?: number) {
+        if (clientId) {
+            const client = await repository.findClientById(clientId);
+            if (!client) throw new AppError("Client does not exist or is inactive", 400);
+        }
+
+        if (productStatusId) {
+            const status = await repository.findProductStatusById(productStatusId);
+            if (!status) throw new AppError("Product status does not exist or is inactive", 400);
+        }
+
+        if (productTypeId) {
+            const type = await repository.findProductTypeById(productTypeId);
+            if (!type) throw new AppError("Product type does not exist or is inactive", 400);
+        }
+    }
+}

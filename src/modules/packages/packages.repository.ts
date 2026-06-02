@@ -1,0 +1,135 @@
+import { Prisma } from "@prisma/client";
+import { prisma } from "../../config/prisma";
+import { CreatePackageDTO, PackagesQueryDTO } from "./packages.schema";
+
+type FindAllParams = PackagesQueryDTO & {
+    skip?: number;
+    take?: number;
+};
+
+export class PackagesRepository {
+    async findAll(params: FindAllParams) {
+        const where = this.buildWhere(params);
+
+        const [packages, total] = await Promise.all([
+            prisma.package.findMany({
+                where,
+                skip: params.skip,
+                take: params.take,
+                include: this.includeRelations(),
+                orderBy: {
+                    createdAt: "desc"
+                }
+            }),
+            prisma.package.count({ where })
+        ]);
+
+        return { packages, total };
+    }
+
+    async findById(id: number) {
+        return prisma.package.findUnique({
+            where: { id },
+            include: this.includeRelations()
+        });
+    }
+
+    async findClientById(clientId: number) {
+        return prisma.client.findFirst({
+            where: {
+                id: clientId,
+                isActive: true,
+                deletedAt: null
+            },
+            select: { id: true }
+        });
+    }
+
+    async findClientByUserId(userId: number) {
+        return prisma.client.findFirst({
+            where: {
+                userId,
+                isActive: true,
+                deletedAt: null
+            },
+            select: { id: true }
+        });
+    }
+
+    async findProductStatusById(productStatusId: number) {
+        return prisma.productStatus.findFirst({
+            where: {
+                id: productStatusId,
+                isActive: true,
+                deletedAt: null
+            },
+            select: { id: true }
+        });
+    }
+
+    async findProductTypeById(productTypeId: number) {
+        return prisma.productType.findFirst({
+            where: {
+                id: productTypeId,
+                isActive: true,
+                deletedAt: null
+            },
+            select: { id: true }
+        });
+    }
+
+    async create(data: CreatePackageDTO & { code: string }) {
+        return prisma.package.create({
+            data,
+            include: this.includeRelations()
+        });
+    }
+
+    async update(id: number, data: Prisma.PackageUpdateInput) {
+        return prisma.package.update({
+            where: { id },
+            data,
+            include: this.includeRelations()
+        });
+    }
+
+    private buildWhere(params: FindAllParams): Prisma.PackageWhereInput {
+        return {
+            ...(params.isActive !== undefined && { isActive: params.isActive }),
+            ...(params.clientId && { clientId: params.clientId }),
+            ...(params.productStatusId && { productStatusId: params.productStatusId }),
+            ...(params.productTypeId && { productTypeId: params.productTypeId }),
+            ...(params.search && {
+                OR: [
+                    { code: { contains: params.search, mode: "insensitive" } },
+                    { trackingNumber: { contains: params.search, mode: "insensitive" } },
+                    { description: { contains: params.search, mode: "insensitive" } },
+                    { currentLocation: { contains: params.search, mode: "insensitive" } },
+                    { client: { code: { contains: params.search, mode: "insensitive" } } },
+                    { client: { firstName: { contains: params.search, mode: "insensitive" } } },
+                    { client: { lastName: { contains: params.search, mode: "insensitive" } } },
+                    { client: { companyName: { contains: params.search, mode: "insensitive" } } }
+                ]
+            })
+        };
+    }
+
+    private includeRelations() {
+        return {
+            client: {
+                select: {
+                    id: true,
+                    code: true,
+                    type: true,
+                    firstName: true,
+                    lastName: true,
+                    companyName: true,
+                    email: true,
+                    phone: true
+                }
+            },
+            productStatus: true,
+            productType: true
+        };
+    }
+}

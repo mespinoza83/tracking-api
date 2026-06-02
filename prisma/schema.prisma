@@ -51,6 +51,7 @@ model Client {
 
   userId         Int?       @unique
   user           User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  packages       Package[]
 
   @@index([email])
   @@index([phone])
@@ -64,6 +65,7 @@ model ProductStatus {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
+  packages  Package[]
 }
 
 model ProductType {
@@ -73,6 +75,39 @@ model ProductType {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
+  packages  Package[]
+}
+
+model Package {
+  id              Int           @id @default(autoincrement())
+  code            String        @unique
+  trackingNumber  String?
+  description     String
+  quantity        Int           @default(1)
+  weight          Decimal?      @db.Decimal(10, 2)
+  declaredValue   Decimal?      @db.Decimal(10, 2)
+  currentLocation String?
+  receivedAt      DateTime?
+  estimatedDeliveryAt DateTime?
+  deliveredAt     DateTime?
+  notes           String?
+  isActive        Boolean       @default(true)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+
+  clientId        Int
+  productStatusId Int
+  productTypeId   Int
+
+  client          Client        @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  productStatus   ProductStatus @relation(fields: [productStatusId], references: [id], onDelete: Restrict)
+  productType     ProductType   @relation(fields: [productTypeId], references: [id], onDelete: Restrict)
+
+  @@index([clientId])
+  @@index([productStatusId])
+  @@index([productTypeId])
+  @@index([trackingNumber])
 }
 
 enum ClientType {
