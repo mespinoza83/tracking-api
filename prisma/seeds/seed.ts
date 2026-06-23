@@ -211,6 +211,23 @@ async function main() {
     {
       code: "catalogs.product-types.delete",
       description: "Delete product types"
+    },
+
+    {
+      code: "catalogs.shipping-methods.create",
+      description: "Create shipping methods"
+    },
+    {
+      code: "catalogs.shipping-methods.read",
+      description: "Read shipping methods"
+    },
+    {
+      code: "catalogs.shipping-methods.update",
+      description: "Update shipping methods"
+    },
+    {
+      code: "catalogs.shipping-methods.delete",
+      description: "Delete shipping methods"
     }
   ];
 
@@ -371,6 +388,55 @@ async function main() {
   }
 
   console.log("✅ Product types seeded");
+
+  /*
+   * SHIPPING METHODS
+   */
+
+  const shippingMethods = [
+    {
+      code: "AIR",
+      name: "Aéreo",
+      pricePerPound: 7.5
+    },
+    {
+      code: "SEA",
+      name: "Marítimo",
+      pricePerPound: 3.5
+    }
+  ];
+
+  for (const method of shippingMethods) {
+    await prisma.shippingMethod.upsert({
+      where: { code: method.code },
+      update: {
+        name: method.name,
+        pricePerPound: method.pricePerPound,
+        isActive: true,
+        deletedAt: null
+      },
+      create: method
+    });
+  }
+
+  console.log("✅ Shipping methods seeded");
+
+  /*
+   * SYSTEM SETTINGS
+   */
+
+  await prisma.systemSetting.upsert({
+    where: { id: 1 },
+    update: {},
+    create: {
+      id: 1,
+      companyName: "Tracker Web",
+      taxRate: 0,
+      currency: "USD"
+    }
+  });
+
+  console.log("✅ System settings seeded");
 
   /*
    * ADMIN USER

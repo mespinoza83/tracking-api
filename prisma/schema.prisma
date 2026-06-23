@@ -78,6 +78,29 @@ model ProductType {
   packages  Package[]
 }
 
+model ShippingMethod {
+  id            Int       @id @default(autoincrement())
+  code          String    @unique
+  name          String    @unique
+  pricePerPound Decimal   @db.Decimal(10, 2)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+}
+
+model SystemSetting {
+  id          Int      @id @default(1)
+  companyName String
+  taxRate     Decimal  @default(0) @db.Decimal(5, 2)
+  currency    String   @default("USD")
+  email       String?
+  phone       String?
+  address     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
 model Package {
   id              Int           @id @default(autoincrement())
   code            String        @unique
