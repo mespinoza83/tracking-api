@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma";
-import { CreatePackageDTO, PackagesQueryDTO } from "./packages.schema";
+import { PackagesQueryDTO } from "./packages.schema";
 
 type FindAllParams = PackagesQueryDTO & {
     skip?: number;
@@ -78,7 +78,21 @@ export class PackagesRepository {
         });
     }
 
-    async create(data: CreatePackageDTO & { code: string }) {
+    async findShippingMethodById(shippingMethodId: number) {
+        return prisma.shippingMethod.findFirst({
+            where: {
+                id: shippingMethodId,
+                isActive: true,
+                deletedAt: null
+            },
+            select: {
+                id: true,
+                pricePerPound: true
+            }
+        });
+    }
+
+    async create(data: Prisma.PackageUncheckedCreateInput) {
         return prisma.package.create({
             data,
             include: this.includeRelations()
@@ -129,7 +143,8 @@ export class PackagesRepository {
                 }
             },
             productStatus: true,
-            productType: true
+            productType: true,
+            shippingMethod: true
         };
     }
 }

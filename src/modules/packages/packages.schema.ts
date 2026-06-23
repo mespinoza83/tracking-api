@@ -12,7 +12,7 @@ export const createPackageSchema = z.object({
     trackingNumber: z.string().trim().min(2).optional(),
     description: z.string().trim().min(3),
     quantity: z.coerce.number().int().positive().default(1),
-    weight: optionalMoneySchema,
+    weight: z.coerce.number().positive(),
     declaredValue: optionalMoneySchema,
     currentLocation: z.string().trim().min(2).optional(),
     receivedAt: optionalDateSchema,
@@ -21,7 +21,8 @@ export const createPackageSchema = z.object({
     notes: z.string().trim().optional(),
     clientId: z.coerce.number().int().positive(),
     productStatusId: z.coerce.number().int().positive(),
-    productTypeId: z.coerce.number().int().positive()
+    productTypeId: z.coerce.number().int().positive(),
+    shippingMethodId: z.coerce.number().int().positive()
 }).strict();
 
 export const updatePackageSchema = createPackageSchema.partial().extend({
@@ -35,6 +36,7 @@ export const packagesPaginationSchema = z.object({
     clientId: z.coerce.number().int().positive().optional(),
     productStatusId: z.coerce.number().int().positive().optional(),
     productTypeId: z.coerce.number().int().positive().optional(),
+    shippingMethodId: z.coerce.number().int().positive().optional(),
     isActive: z.coerce.boolean().optional()
 });
 

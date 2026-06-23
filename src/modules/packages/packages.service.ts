@@ -9,11 +9,17 @@ const repository = new PackagesRepository();
 
 export class PackagesService {
     async create(data: CreatePackageDTO) {
-        await this.validateRelations(data.clientId, data.productStatusId, data.productTypeId);
+        const shippingMethod = await this.validateRelations(
+            data.clientId,
+            data.productStatusId,
+            data.productTypeId,
+            data.shippingMethodId
+        );
 
         return repository.create({
             ...data,
-            code: this.normalizeCode(data.code)
+            code: this.normalizeCode(data.code),
+            shippingCost: this.calculateShippingCost(data.weight, shippingMethod?.pricePerPound)
         });
     }
 
@@ -87,11 +93,26 @@ export class PackagesService {
         const packageItem = await repository.findById(id);
         if (!packageItem) throw new NotFoundError("Package not found");
 
-        await this.validateRelations(data.clientId, data.productStatusId, data.productTypeId);
+        const shippingMethod = await this.validateRelations(
+            data.clientId,
+            data.productStatusId,
+            data.productTypeId,
+            data.shippingMethodId
+        );
+        const nextWeight = data.weight ?? packageItem.weight;
+        const nextShippingMethodId = data.shippingMethodId ?? packageItem.shippingMethodId;
+        const shippingCost =
+            data.weight !== undefined || data.shippingMethodId !== undefined
+                ? this.calculateShippingCost(
+                    nextWeight,
+                    shippingMethod?.pricePerPound ?? packageItem.shippingMethod?.pricePerPound
+                )
+                : undefined;
 
         return repository.update(id, {
             ...data,
             ...(data.code && { code: this.normalizeCode(data.code) }),
+            ...(nextShippingMethodId && shippingCost !== undefined && { shippingCost }),
             ...(data.isActive === true && { deletedAt: null }),
             ...(data.isActive === false && { deletedAt: new Date() })
         });
@@ -126,7 +147,20 @@ export class PackagesService {
         return client.id;
     }
 
-    private async validateRelations(clientId?: number, productStatusId?: number, productTypeId?: number) {
+    private calculateShippingCost(weight?: unknown, pricePerPound?: unknown) {
+        if (!weight || !pricePerPound) return undefined;
+
+        return Number((Number(weight) * Number(pricePerPound)).toFixed(2));
+    }
+
+    private async validateRelations(
+        clientId?: number,
+        productStatusId?: number,
+        productTypeId?: number,
+        shippingMethodId?: number
+    ) {
+        let shippingMethod: Awaited<ReturnType<PackagesRepository["findShippingMethodById"]>> | undefined;
+
         if (clientId) {
             const client = await repository.findClientById(clientId);
             if (!client) throw new AppError("Client does not exist or is inactive", 400);
@@ -141,5 +175,12 @@ export class PackagesService {
             const type = await repository.findProductTypeById(productTypeId);
             if (!type) throw new AppError("Product type does not exist or is inactive", 400);
         }
+
+        if (shippingMethodId) {
+            shippingMethod = await repository.findShippingMethodById(shippingMethodId);
+            if (!shippingMethod) throw new AppError("Shipping method does not exist or is inactive", 400);
+        }
+
+        return shippingMethod;
     }
 }

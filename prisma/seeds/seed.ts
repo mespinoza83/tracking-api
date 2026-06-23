@@ -355,6 +355,7 @@ async function main() {
    */
 
   const productStatuses = [
+    "Ingresado",
     "En Transito",
     "Casillero",
     "Aduana",
