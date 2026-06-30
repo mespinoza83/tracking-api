@@ -4,10 +4,13 @@ import {
     createPackageSchema,
     packageParamSchema,
     packagesPaginationSchema,
+    payPackageSchema,
     updatePackageSchema
 } from "./packages.schema";
+import { PackageInvoiceService } from "./package-invoice.service";
 
 const service = new PackagesService();
+const invoiceService = new PackageInvoiceService();
 
 export class PackagesController {
     create = async (req: Request, res: Response) => {
@@ -40,10 +43,39 @@ export class PackagesController {
         return res.json(result);
     };
 
+    invoice = async (req: Request, res: Response) => {
+        const params = packageParamSchema.parse(req.params);
+        const result = await invoiceService.generateForUser(params.id, req.user!);
+
+        res.setHeader("Content-Type", "application/pdf");
+        res.setHeader("Content-Disposition", `inline; filename="${result.filename}"`);
+        res.setHeader("Content-Length", result.pdf.length);
+
+        return res.send(result.pdf);
+    };
+
+    mineInvoice = async (req: Request, res: Response) => {
+        const params = packageParamSchema.parse(req.params);
+        const result = await invoiceService.generateMine(params.id, req.user!);
+
+        res.setHeader("Content-Type", "application/pdf");
+        res.setHeader("Content-Disposition", `inline; filename="${result.filename}"`);
+        res.setHeader("Content-Length", result.pdf.length);
+
+        return res.send(result.pdf);
+    };
+
     update = async (req: Request, res: Response) => {
         const params = packageParamSchema.parse(req.params);
         const body = updatePackageSchema.parse(req.body);
         const result = await service.update(params.id, body);
+        return res.json(result);
+    };
+
+    pay = async (req: Request, res: Response) => {
+        const params = packageParamSchema.parse(req.params);
+        const body = payPackageSchema.parse(req.body);
+        const result = await service.pay(params.id, body);
         return res.json(result);
     };
 

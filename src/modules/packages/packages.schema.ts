@@ -22,11 +22,16 @@ export const createPackageSchema = z.object({
     clientId: z.coerce.number().int().positive(),
     productStatusId: z.coerce.number().int().positive(),
     productTypeId: z.coerce.number().int().positive(),
-    shippingMethodId: z.coerce.number().int().positive()
+    shippingMethodId: z.coerce.number().int().positive(),
+    isPaid: z.boolean().optional()
 }).strict();
 
 export const updatePackageSchema = createPackageSchema.partial().extend({
     isActive: z.boolean().optional()
+}).strict();
+
+export const payPackageSchema = z.object({
+    paidAt: z.coerce.date().optional()
 }).strict();
 
 export const packagesPaginationSchema = z.object({
@@ -37,9 +42,11 @@ export const packagesPaginationSchema = z.object({
     productStatusId: z.coerce.number().int().positive().optional(),
     productTypeId: z.coerce.number().int().positive().optional(),
     shippingMethodId: z.coerce.number().int().positive().optional(),
+    isPaid: z.coerce.boolean().optional(),
     isActive: z.coerce.boolean().optional()
 });
 
 export type CreatePackageDTO = z.infer<typeof createPackageSchema>;
 export type UpdatePackageDTO = z.infer<typeof updatePackageSchema>;
 export type PackagesQueryDTO = z.infer<typeof packagesPaginationSchema>;
+export type PayPackageDTO = z.infer<typeof payPackageSchema>;

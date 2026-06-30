@@ -2,7 +2,7 @@ import { AppError } from "../../shared/errors/AppError";
 import { AuthUser } from "../../shared/types/auth-user.type";
 import { ForbiddenError } from "../../shared/errors/ForbiddenError";
 import { NotFoundError } from "../../shared/errors/NotFoundError";
-import { CreatePackageDTO, PackagesQueryDTO, UpdatePackageDTO } from "./packages.schema";
+import { CreatePackageDTO, PackagesQueryDTO, UpdatePackageDTO, PayPackageDTO } from "./packages.schema";
 import { PackagesRepository } from "./packages.repository";
 
 const repository = new PackagesRepository();
@@ -16,10 +16,15 @@ export class PackagesService {
             data.shippingMethodId
         );
 
+        const shippingCost = this.calculateShippingCost(data.weight, shippingMethod?.pricePerPound);
+        const invoice = await this.calculateInvoice(shippingCost);
+
         return repository.create({
             ...data,
             code: this.normalizeCode(data.code),
-            shippingCost: this.calculateShippingCost(data.weight, shippingMethod?.pricePerPound)
+            shippingCost,
+            ...invoice,
+            paidAt: data.isPaid ? new Date() : null
         });
     }
 
@@ -108,13 +113,33 @@ export class PackagesService {
                     shippingMethod?.pricePerPound ?? packageItem.shippingMethod?.pricePerPound
                 )
                 : undefined;
+        const invoice =
+            shippingCost !== undefined
+                ? await this.calculateInvoice(shippingCost)
+                : {};
 
         return repository.update(id, {
             ...data,
             ...(data.code && { code: this.normalizeCode(data.code) }),
             ...(nextShippingMethodId && shippingCost !== undefined && { shippingCost }),
+            ...invoice,
+            ...(data.isPaid === true && { paidAt: packageItem.paidAt ?? new Date() }),
+            ...(data.isPaid === false && { paidAt: null }),
             ...(data.isActive === true && { deletedAt: null }),
             ...(data.isActive === false && { deletedAt: new Date() })
+        });
+    }
+
+    async pay(id: number, data: PayPackageDTO) {
+        const packageItem = await repository.findById(id);
+        if (!packageItem) throw new NotFoundError("Package not found");
+
+        const invoice = await this.calculateInvoice(packageItem.shippingCost);
+
+        return repository.update(id, {
+            ...invoice,
+            isPaid: true,
+            paidAt: data.paidAt ?? new Date()
         });
     }
 
@@ -151,6 +176,19 @@ export class PackagesService {
         if (!weight || !pricePerPound) return undefined;
 
         return Number((Number(weight) * Number(pricePerPound)).toFixed(2));
+    }
+
+    private async calculateInvoice(shippingCost?: unknown) {
+        const subtotal = Number(shippingCost || 0);
+        const settings = await repository.findSettings();
+        const taxRate = Number(settings?.taxRate || 0);
+        const taxAmount = Number((subtotal * (taxRate / 100)).toFixed(2));
+
+        return {
+            taxRate,
+            taxAmount,
+            totalAmount: Number((subtotal + taxAmount).toFixed(2))
+        };
     }
 
     private async validateRelations(

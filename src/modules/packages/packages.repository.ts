@@ -92,6 +92,20 @@ export class PackagesRepository {
         });
     }
 
+    async findSettings() {
+        return prisma.systemSetting.findUnique({
+            where: { id: 1 },
+            select: {
+                companyName: true,
+                taxRate: true,
+                currency: true,
+                email: true,
+                phone: true,
+                address: true
+            }
+        });
+    }
+
     async create(data: Prisma.PackageUncheckedCreateInput) {
         return prisma.package.create({
             data,
@@ -110,6 +124,7 @@ export class PackagesRepository {
     private buildWhere(params: FindAllParams): Prisma.PackageWhereInput {
         return {
             ...(params.isActive !== undefined && { isActive: params.isActive }),
+            ...(params.isPaid !== undefined && { isPaid: params.isPaid }),
             ...(params.clientId && { clientId: params.clientId }),
             ...(params.productStatusId && { productStatusId: params.productStatusId }),
             ...(params.productTypeId && { productTypeId: params.productTypeId }),

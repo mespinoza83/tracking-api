@@ -360,6 +360,7 @@ async function main() {
     "Casillero",
     "Aduana",
     "Listo para Retiro",
+    "Retirado",
     "Cancelado"
   ];
 
