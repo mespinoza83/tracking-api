@@ -105,6 +105,7 @@ model SystemSetting {
 model Package {
   id              Int           @id @default(autoincrement())
   code            String        @unique
+  barcode         String?       @unique
   trackingNumber  String?
   description     String
   quantity        Int           @default(1)

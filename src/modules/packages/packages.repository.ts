@@ -34,6 +34,13 @@ export class PackagesRepository {
         });
     }
 
+    async findByBarcode(barcode: string) {
+        return prisma.package.findUnique({
+            where: { barcode },
+            select: { id: true }
+        });
+    }
+
     async findClientById(clientId: number) {
         return prisma.client.findFirst({
             where: {
@@ -131,6 +138,7 @@ export class PackagesRepository {
             ...(params.search && {
                 OR: [
                     { code: { contains: params.search, mode: "insensitive" } },
+                    { barcode: { contains: params.search, mode: "insensitive" } },
                     { trackingNumber: { contains: params.search, mode: "insensitive" } },
                     { description: { contains: params.search, mode: "insensitive" } },
                     { currentLocation: { contains: params.search, mode: "insensitive" } },

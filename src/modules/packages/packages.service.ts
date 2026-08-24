@@ -15,6 +15,8 @@ export class PackagesService {
             data.productTypeId,
             data.shippingMethodId
         );
+        const barcode = this.normalizeBarcode(data.barcode);
+        await this.validateBarcodeAvailable(barcode);
 
         const shippingCost = this.calculateShippingCost(data.weight, shippingMethod?.pricePerPound);
         const invoice = await this.calculateInvoice(shippingCost);
@@ -22,6 +24,7 @@ export class PackagesService {
         return repository.create({
             ...data,
             code: this.normalizeCode(data.code),
+            barcode,
             shippingCost,
             ...invoice,
             paidAt: data.isPaid ? new Date() : null
@@ -97,6 +100,8 @@ export class PackagesService {
     async update(id: number, data: UpdatePackageDTO) {
         const packageItem = await repository.findById(id);
         if (!packageItem) throw new NotFoundError("Package not found");
+        const barcode = this.normalizeBarcode(data.barcode);
+        await this.validateBarcodeAvailable(barcode, id);
 
         const shippingMethod = await this.validateRelations(
             data.clientId,
@@ -121,6 +126,7 @@ export class PackagesService {
         return repository.update(id, {
             ...data,
             ...(data.code && { code: this.normalizeCode(data.code) }),
+            ...(barcode && { barcode }),
             ...(nextShippingMethodId && shippingCost !== undefined && { shippingCost }),
             ...invoice,
             ...(data.isPaid === true && { paidAt: packageItem.paidAt ?? new Date() }),
@@ -157,6 +163,19 @@ export class PackagesService {
 
     private normalizeCode(code?: string) {
         return code?.trim().toUpperCase() || `PKG-${Date.now().toString(36).toUpperCase()}`;
+    }
+
+    private normalizeBarcode(barcode?: string) {
+        return barcode?.trim() || undefined;
+    }
+
+    private async validateBarcodeAvailable(barcode?: string, currentPackageId?: number) {
+        if (!barcode) return;
+
+        const packageItem = await repository.findByBarcode(barcode);
+        if (packageItem && packageItem.id !== currentPackageId) {
+            throw new AppError("Barcode is already assigned to another package", 409);
+        }
     }
 
     private async getAuthClientId(authUser: AuthUser) {

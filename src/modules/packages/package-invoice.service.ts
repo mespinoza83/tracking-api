@@ -171,6 +171,7 @@ export class PackageInvoiceService {
 
         doc.y = tableTop + rowHeight * 2 + 30;
         this.labelValue(doc, "Estado", packageItem.productStatus?.name || "-");
+        this.labelValue(doc, "Codigo de barras", packageItem.barcode || "-");
         this.labelValue(doc, "Tracking", packageItem.trackingNumber || "-");
         this.labelValue(doc, "Ubicacion", packageItem.currentLocation || "-");
         this.labelValue(doc, "Pago", packageItem.isPaid ? `Pagado (${this.formatDate(packageItem.paidAt)})` : "Pendiente");

@@ -9,6 +9,7 @@ export const packageParamSchema = z.object({
 
 export const createPackageSchema = z.object({
     code: z.string().trim().min(2).optional(),
+    barcode: z.string().trim().min(2).optional(),
     trackingNumber: z.string().trim().min(2).optional(),
     description: z.string().trim().min(3),
     quantity: z.coerce.number().int().positive().default(1),
