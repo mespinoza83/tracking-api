@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma";
+import { queueStatusChange } from "../webhooks/webhooks.service";
 import { PackagesQueryDTO } from "./packages.schema";
 
 type FindAllParams = PackagesQueryDTO & {
@@ -121,10 +122,12 @@ export class PackagesRepository {
     }
 
     async update(id: number, data: Prisma.PackageUpdateInput) {
-        return prisma.package.update({
-            where: { id },
-            data,
-            include: this.includeRelations()
+        return prisma.$transaction(async tx => {
+            await tx.$queryRaw`SELECT id FROM "Package" WHERE id = ${id} FOR UPDATE`;
+            const before = await tx.package.findUniqueOrThrow({ where: { id } });
+            const updated = await tx.package.update({ where: { id }, data, include: this.includeRelations() });
+            await queueStatusChange(tx, updated, before.productStatusId, "api");
+            return updated;
         });
     }
 

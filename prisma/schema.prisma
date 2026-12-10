@@ -220,3 +220,20 @@ model RefreshToken {
 
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
+
+model WebhookDelivery {
+  id String @id @default(uuid())
+  payload Json
+  attempts Int @default(0)
+  nextAttempt DateTime @default(now())
+  lockedUntil DateTime?
+  deliveredAt DateTime?
+  lastError String?
+  createdAt DateTime @default(now())
+  @@index([deliveredAt, nextAttempt])
+}
+
+model WebhookReceipt {
+  eventId String @id
+  receivedAt DateTime @default(now())
+}
