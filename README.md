@@ -16,6 +16,12 @@ Incluye:
 
 ---
 
+# Despliegue
+
+Para instalar el backend en un VPS Ubuntu con Docker, PostgreSQL, Nginx y HTTPS, consulta la [guía de despliegue](DEPLOYMENT.md).
+
+---
+
 # Tecnologías
 
 * Node.js
